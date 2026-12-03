@@ -2,6 +2,8 @@
 
 标准 **PDN 教师 + 学生 + 自编码器**，提供数据集1/2 × S/M 四套配置。已有 DINOv3 实验保留在原工作目录，未被替换。
 
+当前两套数据正式命名为 **`phase0_sample1` / `phase0_sample2`**。全套可复制命令见 [Phase 0 实验命令](docs/phase0-experiment-commands.md)。详细环境核验记录保留在本地和服务器的 `.local/`，不进入 Git。新入口支持命令末尾 `--gpu N`，结束时打印物理 GPU 编号与退出状态。下文的 dataset1/2 是早期准备流程，新的服务器实验使用 phase0 配置与命令。
+
 代码参考 [nelson1425/EfficientAD](https://github.com/nelson1425/EfficientAD) 的非官方复现，固定版本 `fcab5146f84ae17597044ad5ddf1656ccf805401`；出处及许可证见 [NOTICE](third_party/NOTICE.md)。本项目适配编带数据、切片和实验协议，不声称直接复现论文指标。
 
 ## 权重与实验方案

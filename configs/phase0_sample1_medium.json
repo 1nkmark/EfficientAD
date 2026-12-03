@@ -1,0 +1,4 @@
+{
+  "extends": "phase0_sample1_small.json",
+  "model_size": "medium"
+}

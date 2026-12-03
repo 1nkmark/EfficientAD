@@ -12,3 +12,4 @@ data/
 *.tar*
 *.local.json
 .env
+.local/

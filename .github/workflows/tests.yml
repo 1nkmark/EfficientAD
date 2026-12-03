@@ -23,5 +23,6 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Validate all experiment configurations and launcher
         run: |
-          for config in configs/dataset*.json; do python run.py check --config "$config" --code-only; done
+          for config in configs/dataset*.json configs/phase0*.json; do python run.py check --config "$config" --code-only; done
           bash -n scripts/server_run.sh
+          bash -n scripts/phase0.sh

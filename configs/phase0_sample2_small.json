@@ -1,0 +1,7 @@
+{
+  "extends": "base.json",
+  "dataset": "phase0_sample2",
+  "normal_dir": "phase0_sample2/normal",
+  "anomaly_dir": "phase0_sample2/anomaly",
+  "model_size": "small"
+}
