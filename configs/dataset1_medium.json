@@ -1,0 +1,4 @@
+{
+  "extends": "dataset1_small.json",
+  "model_size": "medium"
+}

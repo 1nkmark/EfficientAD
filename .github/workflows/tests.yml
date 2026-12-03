@@ -1,0 +1,27 @@
+name: CPU tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU validation dependencies
+        run: |
+          python -m pip install -r requirements-data.txt
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Get pinned small teacher for pipeline smoke test
+        run: python run.py download-weights --model-size small --weights-dir weights
+      - name: Run data, model and complete smoke pipeline tests
+        env:
+          EFFICIENTAD_TEST_WEIGHTS: weights
+        run: python -m unittest discover -s tests -v
+      - name: Validate all experiment configurations and launcher
+        run: |
+          for config in configs/dataset*.json; do python run.py check --config "$config" --code-only; done
+          bash -n scripts/server_run.sh

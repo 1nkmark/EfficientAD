@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.superpowers/
+runs/
+weights/
+data/
+*.pth
+*.pt
+*.onnx
+*.zip
+*.tar*
+*.local.json
+.env

@@ -1,0 +1,17 @@
+{
+  "input_size": 256,
+  "mode": "tiles",
+  "tile_size": 512,
+  "stride": 384,
+  "split_ratios": [0.7, 0.15, 0.15],
+  "seed": 42,
+  "train_steps": 70000,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.00001,
+  "hard_quantile": 0.999,
+  "score_fraction": 0.01,
+  "threshold_quantile": 0.995,
+  "inference_batch_size": 8,
+  "num_workers": 0,
+  "roi_margin": 0.02
+}

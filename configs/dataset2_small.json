@@ -1,0 +1,7 @@
+{
+  "extends": "base.json",
+  "dataset": "dataset2",
+  "normal_dir": "编带样本2/织带样本/OK",
+  "anomaly_dir": "编带样本2/织带样本/NG",
+  "model_size": "small"
+}
