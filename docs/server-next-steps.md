@@ -1,6 +1,6 @@
 # 服务器下一阶段
 
-本阶段只准备并同步代码，以下操作须在后续服务器环境配置阶段执行。
+本阶段只准备并同步代码，以下操作须在后续服务器环境配置阶段执行。遵循本地工作目录的 `jch_Server_Usage_Guide.md`：所有个人代码、环境、数据、权重、缓存、临时文件和结果仅在 `/data/jch` 下创建修改；不改系统、home 配置或 Conda base，环境变量只对当前命令或会话生效。
 
 1. 确认 `/data/jch/projects/efficientad_braid` 的 commit 与 GitHub main 一致。
 2. 只读检查 Python、驱动、GPU 占用、磁盘空间和已存在的编带原始数据路径。

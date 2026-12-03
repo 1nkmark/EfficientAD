@@ -19,7 +19,7 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader, Dataset
 
 from .data import (PREPROCESS_KEYS, SUFFIXES, assemble_maps, boxes_for, manifest_digest,
-                   network_tiles, read_roi, unpad_tile_map, verify_sources, write_json)
+                   network_tiles, penalty_inventory, read_roi, unpad_tile_map, verify_sources, write_json)
 from .metrics import classification_metrics, image_score
 from .networks import get_autoencoder, get_pdn_small, get_pdn_medium
 from .weights import verify_weight
@@ -56,7 +56,8 @@ class TileDataset(Dataset):
 
 
 class PenaltyDataset(Dataset):
-    def __init__(self, directory):
+    def __init__(self, directory, manifest):
+        self.inventory = penalty_inventory(directory, manifest)
         self.paths = sorted(p for p in Path(directory).rglob('*') if p.is_file() and p.suffix.lower() in SUFFIXES)
         if not self.paths:
             raise ValueError(f'No auxiliary images in {directory}')
@@ -227,15 +228,16 @@ def train(config, manifest, work_dir, weights_dir, penalty_dir, device_name,
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=max(1, int(.95*total_steps)), gamma=.1)
     identity = manifest_digest(manifest)
     start = 0
-    penalty_set = PenaltyDataset(penalty_dir) if penalty_dir else None
+    penalty_set = PenaltyDataset(penalty_dir, manifest) if penalty_dir else None
     metadata = {'schema': 1, 'config': config, 'manifest_sha256': identity, 'teacher': teacher_metadata,
                 'total_steps': total_steps, 'penalty_enabled': penalty_set is not None,
                 'penalty_images': len(penalty_set) if penalty_set else 0,
+                'penalty_sha256': penalty_set.inventory['sha256'] if penalty_set else None,
                 'torch_version': str(torch.__version__), 'device': str(device)}
     if resume:
         old = torch.load(resume, map_location='cpu', weights_only=True)
-        for key in ['config', 'manifest_sha256', 'total_steps', 'penalty_enabled', 'penalty_images']:
-            if old[key] != metadata[key]:
+        for key in ['config', 'manifest_sha256', 'total_steps', 'penalty_enabled', 'penalty_images', 'penalty_sha256']:
+            if old.get(key) != metadata[key]:
                 raise ValueError(f'Resume metadata mismatch: {key}')
         model.load_state_dict(old['state_dict'])
         optimizer.load_state_dict(old['optimizer'])

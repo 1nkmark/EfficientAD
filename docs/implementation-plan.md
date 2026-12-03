@@ -30,9 +30,9 @@
 
 Files: `braid/config.py`, `braid/data.py`, `braid/metrics.py`, `configs/*.json`, `tests/test_data.py`, `tests/test_metrics.py`.
 
-- [ ] Write tests for deterministic disjoint splits, group boundaries, duplicate detection, edge tile coverage/reconstruction, metrics ties, and invalid configuration; run to observe missing implementation.
-- [ ] Implement configuration, train-only ROI preparation, manifest integrity and source hashes, tile map assembly and image-level scoring.
-- [ ] Run `python -m unittest discover -s tests -v` and prepare both real datasets without PyTorch.
+- [x] Write tests for deterministic disjoint splits, group boundaries, duplicate detection, edge tile coverage/reconstruction, metrics ties, and invalid configuration; run to observe missing implementation.
+- [x] Implement configuration, train-only ROI preparation, manifest integrity and source hashes, tile map assembly and image-level scoring.
+- [x] Run `python -m unittest discover -s tests -v` and prepare both real datasets without PyTorch.
 
 Interfaces: `load_config(path) -> dict`; `prepare(config, data_root, work_dir) -> dict`; `load_manifest(path, data_root=None) -> dict`; `tile_boxes(width, height, tile_size, stride) -> list[tuple]`; `assemble_maps(maps, boxes, width, height) -> ndarray`; `classification_metrics(labels, scores, threshold) -> dict`.
 
@@ -40,9 +40,9 @@ Interfaces: `load_config(path) -> dict`; `prepare(config, data_root, work_dir) -
 
 Files: `braid/networks.py`, `braid/engine.py`, `tests/test_model.py`, `third_party/`.
 
-- [ ] Write integration tests for compatible S/M output shapes, frozen teacher gradients, one optimizer step, calibration, checkpoint roundtrip and mismatch rejection.
-- [ ] Adapt attributed PDN/AE architecture; implement normal-only training, explicit penalty branch, statistics, calibration, checkpoint metadata and image map reconstruction.
-- [ ] Run available tests; run CPU integration in CI where PyTorch is installed. No accuracy claims from smoke tests.
+- [x] Write integration tests for compatible S/M output shapes, frozen teacher gradients, one optimizer step, calibration, checkpoint roundtrip and mismatch rejection.
+- [x] Adapt attributed PDN/AE architecture; implement normal-only training, explicit penalty branch, statistics, calibration, checkpoint metadata and image map reconstruction.
+- [x] Run available tests; run CPU integration in CI where PyTorch is installed. No accuracy claims from smoke tests.
 
 Interfaces: `train(config, manifest, work_dir, weights_dir, penalty_dir, device, allow_no_penalty, steps=None)`; `Detector(checkpoint, manifest, device)` and `predict(record)`; `evaluate(...)`; `benchmark(...)`.
 
@@ -50,7 +50,7 @@ Interfaces: `train(config, manifest, work_dir, weights_dir, penalty_dir, device,
 
 Files: `run.py`, `scripts/server_run.sh`, `scripts/sync_server.ps1`, `requirements*.txt`, `README.md`, `docs/server-next-steps.md`, `.github/workflows/tests.yml`.
 
-- [ ] Implement prepare/check/train/evaluate/predict/benchmark/download-weights commands and explicit resource validation.
-- [ ] Document model weights, fixed upstream revision, real local checks and deferred server checks; ship four S/M configs.
-- [ ] Validate CLI, compile all Python, check shell syntax if Bash is available, review changes with a fresh reviewer per executing-plans.
+- [x] Implement prepare/check/train/evaluate/predict/benchmark/download-weights commands and explicit resource validation.
+- [x] Document model weights, fixed upstream revision, real local checks and deferred server checks; ship four S/M configs.
+- [x] Validate CLI, compile all Python, check shell syntax if Bash is available, review changes with a fresh reviewer per executing-plans.
 - [ ] Publish the verified code to the user-provided repository; verify remote commit and local file equivalence. Attempt authorized server code sync without installing its environment.

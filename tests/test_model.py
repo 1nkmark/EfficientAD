@@ -54,7 +54,11 @@ class ModelTests(unittest.TestCase):
                 Image.fromarray(a).save(root / 'ok' / f'{i:02d}.png')
             Image.new('RGB', (80, 64), 'red').save(root / 'ng/bad.png')
             m = prepare(config, root, root / 'work')
-            path = train(config, m, root / 'work', Path(os.environ['EFFICIENTAD_TEST_WEIGHTS']), None, 'cpu', True)
+            auxiliary = root / 'auxiliary'
+            auxiliary.mkdir()
+            Image.new('RGB', (96, 96), 'green').save(auxiliary / 'example.png')
+            weights = Path(os.environ['EFFICIENTAD_TEST_WEIGHTS'])
+            path = train(config, m, root / 'work', weights, auxiliary, 'cpu')
             detector = Detector(path, m, 'cpu')
             result = evaluate(detector, root / 'evaluation', save_maps=True)
             self.assertEqual(result['normal_test_images'], 3)
@@ -64,3 +68,9 @@ class ModelTests(unittest.TestCase):
             altered = {**m, 'roi': [0, 0, 40, 64]}
             with self.assertRaisesRegex(ValueError, 'manifest'):
                 Detector(path, altered, 'cpu')
+            # Resume in a new output directory; changing one auxiliary image must
+            # fail even when the image count and experiment manifest are unchanged.
+            Image.new('RGB', (96, 96), 'blue').save(auxiliary / 'example.png')
+            with self.assertRaisesRegex(ValueError, 'penalty_sha256'):
+                train(config, m, root / 'resume', weights, auxiliary, 'cpu',
+                      resume=root / 'work/checkpoint.last.pt')

@@ -1,6 +1,6 @@
 param(
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+$')][string]$Destination,
-    [ValidateRange(1,65535)][int]$Port = 22
+    [Parameter(Mandatory=$true)][ValidatePattern('^([A-Za-z0-9_.-]+@)?[A-Za-z0-9_.-]+$')][string]$Destination,
+    [ValidateRange(0,65535)][int]$Port = 0
 )
 $ErrorActionPreference = 'Stop'
 $sshCommand = Get-Command ssh -ErrorAction SilentlyContinue
@@ -11,6 +11,7 @@ $remote = @'
 set -eu
 repo=https://github.com/1nkmark/EfficientAD.git
 target=/data/jch/projects/efficientad_braid
+case "$(realpath -m "$target")" in /data/jch/*) ;; *) echo 'Target escapes /data/jch' >&2; exit 2;; esac
 if [ -d "$target/.git" ]; then
   cd "$target"
   [ "$(git remote get-url origin)" = "$repo" ] || { echo 'Origin mismatch' >&2; exit 2; }
@@ -22,10 +23,14 @@ elif [ -e "$target" ]; then
   exit 2
 else
   mkdir -p /data/jch/projects
+  cd /data/jch/projects
   git clone --branch main "$repo" "$target"
   cd "$target"
 fi
 git rev-parse HEAD
 '@
-& $sshBinary -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -p $Port $Destination $remote.Replace("`r", '')
+$sshArguments = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=yes')
+if ($Port -gt 0) { $sshArguments += @('-p', [string]$Port) }
+$sshArguments += @($Destination, $remote.Replace("`r", ''))
+& $sshBinary @sshArguments
 if ($LASTEXITCODE -ne 0) { throw "Server code sync failed (exit $LASTEXITCODE). No environment configuration was attempted." }

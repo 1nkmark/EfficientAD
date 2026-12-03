@@ -89,6 +89,9 @@ def main(argv=None):
                 from braid.data import SUFFIXES
                 if not args.penalty_dir or not any(p.is_file() and p.suffix.lower() in SUFFIXES for p in args.penalty_dir.rglob('*')):
                     result['missing'].append('Auxiliary penalty images or explicit --allow-no-penalty')
+                elif args.manifest is not None:
+                    from braid.data import penalty_inventory
+                    result['penalty'] = penalty_inventory(args.penalty_dir, m)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 2 if result['missing'] else 0
     elif args.command == 'download-weights':

@@ -106,8 +106,13 @@ def prepare(config, data_root, work_dir):
         raise FileExistsError(f'Manifest already exists: {output}; use a new work directory')
     records, seen = [], {}
     groups = {}
-    if config.get('groups_file'):
+    has_groups = config.get('groups_file') is not None
+    if has_groups:
+        if not config['groups_file']:
+            raise ValueError('Empty groups_file path')
         groups = json.loads((root / config['groups_file']).read_text(encoding='utf-8-sig'))
+        if not isinstance(groups, dict):
+            raise ValueError('Expected group assignments as a JSON object')
     sizes = set()
     for directory, label in [(config['normal_dir'], 0), (config['anomaly_dir'], 1)]:
         paths = sorted(p for p in (root/directory).rglob('*') if p.is_file() and p.suffix.lower() in SUFFIXES)
@@ -123,7 +128,7 @@ def prepare(config, data_root, work_dir):
             if pixel_hash in seen:
                 raise ValueError(f'Duplicate image content: {source} and {seen[pixel_hash]}')
             seen[pixel_hash] = source
-            if groups and label == 0 and source not in groups:
+            if has_groups and label == 0 and source not in groups:
                 raise ValueError(f'Missing group assignment: {source}')
             records.append({'source': source, 'sha256': digest, 'label': label,
                             'group': str(groups.get(source, source))})
@@ -135,7 +140,7 @@ def prepare(config, data_root, work_dir):
     roi, size = estimate_roi([root/r['source'] for r in split['train']], config['roi_margin'])
     manifest = {'version': 1, 'data_root': str(root), 'image_size': list(size), 'roi': roi,
                 'preprocess': {k: config[k] for k in PREPROCESS_KEYS},
-                'split_policy': 'contiguous_groups' if groups else 'contiguous_filenames_not_independent_batches',
+                'split_policy': 'contiguous_groups' if has_groups else 'contiguous_filenames_not_independent_batches',
                 'roi_fit_sources': [r['source'] for r in split['train']], 'records': rows}
     work.mkdir(parents=True, exist_ok=True)
     write_json(output, manifest)
@@ -187,6 +192,33 @@ def verify_sources(manifest):
     for r in manifest['records']:
         if sha256_file(Path(manifest['data_root']) / r['source']) != r['sha256']:
             raise ValueError(f"Source changed since preparation: {r['source']}")
+
+
+def penalty_inventory(directory, manifest):
+    """Reject experiment overlap and identify the exact auxiliary image collection."""
+    directory = Path(directory).resolve()
+    paths = sorted(p for p in directory.rglob('*') if p.is_file() and p.suffix.lower() in SUFFIXES)
+    if not paths:
+        raise ValueError(f'No auxiliary images in {directory}')
+
+    def pixels(path):
+        with Image.open(path) as raw:
+            rgb = raw.convert('RGB')
+            return hashlib.sha256(str(rgb.size).encode() + rgb.tobytes()).hexdigest()
+
+    root = Path(manifest['data_root'])
+    experiment_paths = {(root / r['source']).resolve() for r in manifest['records']}
+    experiment_hashes = {r['sha256'] for r in manifest['records']}
+    experiment_pixels = {pixels(path) for path in experiment_paths}
+    inventory = []
+    for path in paths:
+        digest = sha256_file(path)
+        if (path.resolve() in experiment_paths or digest in experiment_hashes
+                or pixels(path) in experiment_pixels):
+            raise ValueError(f'Auxiliary data overlap with experiment images: {path}')
+        inventory.append([path.relative_to(directory).as_posix(), digest])
+    identity = hashlib.sha256(json.dumps(inventory, ensure_ascii=False).encode()).hexdigest()
+    return {'count': len(inventory), 'sha256': identity}
 
 
 def read_roi(manifest, record):

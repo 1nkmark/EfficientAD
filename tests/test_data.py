@@ -58,9 +58,30 @@ class DataTests(unittest.TestCase):
             self.assertEqual(sum(r['label'] == 1 for r in manifest['records']), 1)
             with self.assertRaises(FileExistsError):
                 prepare(cfg, root, out)
+            (root / 'groups.json').write_text('{}', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'group'):
+                prepare({**cfg, 'groups_file': 'groups.json'}, root, root / 'grouped')
             (root / 'ng/copy.png').write_bytes((root / 'ok/00.png').read_bytes())
             with self.assertRaisesRegex(ValueError, 'Duplicate'):
                 prepare(cfg, root, root / 'other')
+
+    def test_auxiliary_overlap_reencoding_and_same_count_replacement(self):
+        from braid.data import penalty_inventory, sha256_file
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new('RGB', (8, 8), 'red').save(root / 'heldout.png')
+            m = {'data_root': str(root), 'records': [{'source': 'heldout.png', 'sha256': sha256_file(root / 'heldout.png')}]}
+            auxiliary = root / 'auxiliary'
+            auxiliary.mkdir()
+            Image.new('RGB', (8, 8), 'red').save(auxiliary / 'reencoded.bmp')
+            with self.assertRaisesRegex(ValueError, 'overlap'):
+                penalty_inventory(auxiliary, m)
+            Image.new('RGB', (8, 8), 'green').save(auxiliary / 'reencoded.bmp')
+            first = penalty_inventory(auxiliary, m)
+            Image.new('RGB', (8, 8), 'blue').save(auxiliary / 'reencoded.bmp')
+            second = penalty_inventory(auxiliary, m)
+            self.assertEqual(first['count'], second['count'])
+            self.assertNotEqual(first['sha256'], second['sha256'])
 
     def test_invalid_config_and_score(self):
         from braid.config import load_config, validate_config

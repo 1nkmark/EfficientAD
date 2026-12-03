@@ -84,7 +84,7 @@ EFFICIENTAD_GPU=0 bash scripts/server_run.sh benchmark \
 
 GPU 0 只是示例，必须先确认空闲物理卡。启动器使用独立 `/data/jch/envs/efficientad/bin/python`，可用 `EFFICIENTAD_PYTHON` 指定；不会复用旧项目的 `PYTHONPATH`。数据根目录需包含配置中的两组中文子目录，现有服务器若不同，应显式调整配置和重新准备数据。
 
-辅助 penalty 参考原版 ImageNet，亦可显式选择 Imagenette 等通用图像并记录来源；更换辅助数据属于实验设置变更。没有辅助图时，用 `--allow-no-penalty` 替代 `--penalty-dir`，明确作为消融；默认不会静默关闭该分支。训练不需要异常样本标签或像素标注。
+辅助 penalty 参考原版 ImageNet，亦可显式选择 Imagenette 等通用图像并记录来源；更换辅助数据属于实验设置变更。检查和训练启动时扫描辅助图片，拒绝与全部编带实验图片的路径、文件哈希或解码像素完全重叠，并记录辅助集合摘要供续训核对；大辅助集首次扫描需要时间。没有辅助图时，用 `--allow-no-penalty` 替代 `--penalty-dir`，明确作为消融；默认不会静默关闭该分支。训练不需要异常样本标签或像素标注。
 
 中断续训使用相同配置、资源、`--steps` 总步数和输出目录，增加 `--resume .../checkpoint.last.pt`；保存优化器、调度器、步数和随机状态。恢复时 DataLoader 从新的采样循环开始，故不承诺与不中断训练逐位一致。最终 `checkpoint.pt` 含教师统计、三网络权重、校准量、配置和 manifest 摘要，只有该文件可用于推理。
 
@@ -104,9 +104,11 @@ python run.py predict --manifest runs/data1/manifest.json \
 
 ```powershell
 ./scripts/sync_server.ps1 -Destination user@server -Port 22
+# 已配置 SSH 别名时保留其端口和 IdentityFile：
+./scripts/sync_server.ps1 -Destination gpu
 ```
 
-脚本只同步 `/data/jch/projects/efficientad_braid`：首次 clone，已有仓库只允许正确 origin、main、干净工作区下 fast-forward 更新。主机名、SSH 端口和凭据不写入公开仓库。它不会创建 Python 环境、安装依赖或启动实验。
+遵循工作目录的 `jch_Server_Usage_Guide.md`，所有服务器项目写入均在 `/data/jch`。脚本只同步 `/data/jch/projects/efficientad_braid`：首次 clone，已有仓库只允许正确 origin、main、干净工作区下 fast-forward 更新。主机名、SSH 端口和凭据不写入公开仓库。它不会创建 Python 环境、安装依赖或启动实验。
 
 详细后续顺序见 [服务器下一阶段](docs/server-next-steps.md)，验证记录见 [validation.md](docs/validation.md)。
 
