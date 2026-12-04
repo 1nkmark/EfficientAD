@@ -43,6 +43,26 @@ class ExperimentTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             m.parser().parse_args(['train', 'phase0_sample1', '--run', '../bad', '--gpu', '0'])
 
+    def test_phase1_samples_use_phase1_data_root(self):
+        m = self.module()
+        for sample in ['phase1_sample1', 'phase1_sample2', 'phase1_sample3', 'phase1_sample4']:
+            args = m.parser().parse_args(['preflight', sample, '--gpu', '2'])
+            generated = m.commands(args)
+            check = generated[0]
+            self.assertIn('/data/jch/datasets/braid_defect/phase1', check)
+            self.assertIn(f'/data/jch/datasets/braid_defect/efficientad/{sample}/manifest.json', check)
+
+    def test_phase1_documented_experiment_commands_parse_and_end_with_gpu(self):
+        m = self.module()
+        text = (Path(__file__).resolve().parents[1] / 'docs/phase1-experiment-commands.md').read_text(encoding='utf-8')
+        lines = [line for line in text.splitlines() if line.startswith('bash scripts/phase1.sh ')]
+        self.assertGreaterEqual(len(lines), 40)
+        for line in lines:
+            argv = shlex.split(line)[2:]
+            self.assertEqual(argv[-2:], ['--gpu', '0'])
+            self.assertTrue(argv[1].startswith('phase1_sample'))
+            self.assertTrue(m.commands(m.parser().parse_args(argv)))
+
     def test_failure_prints_physical_gpu_and_stops_pipeline(self):
         m = self.module()
         output = io.StringIO()
@@ -55,3 +75,4 @@ class ExperimentTests(unittest.TestCase):
         self.assertIn('physical_gpu=4', output.getvalue().splitlines()[-1])
         self.assertIn('exit_code=7', output.getvalue().splitlines()[-1])
         self.assertEqual(run.call_args.kwargs['env']['CUDA_VISIBLE_DEVICES'], 'GPU-test')
+

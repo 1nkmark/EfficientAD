@@ -1,4 +1,4 @@
-"""Explicit phase0 commands. Importing or --help never starts an experiment."""
+"""Explicit phase commands. Importing or --help never starts an experiment."""
 import argparse
 import os
 from pathlib import Path
@@ -7,11 +7,15 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-DATA = '/data/jch/datasets/braid_defect/phase0'
+DATA_ROOTS = {
+    'phase0': '/data/jch/datasets/braid_defect/phase0',
+    'phase1': '/data/jch/datasets/braid_defect/phase1',
+}
 MANIFESTS = '/data/jch/datasets/braid_defect/efficientad'
 WEIGHTS = '/data/jch/models/efficientad'
 PENALTY = '/data/jch/datasets/imagenette2/train'
 OUTPUTS = '/data/jch/outputs/efficientad'
+SAMPLES = [f'phase0_sample{i}' for i in range(1, 3)] + [f'phase1_sample{i}' for i in range(1, 5)]
 
 
 def identifier(value):
@@ -29,7 +33,7 @@ def gpu_index(value):
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('action', choices=['preflight', 'smoke', 'train', 'infer', 'benchmark', 'infer-benchmark'])
-    p.add_argument('sample', choices=['phase0_sample1', 'phase0_sample2'])
+    p.add_argument('sample', choices=SAMPLES)
     p.add_argument('--model', choices=['small', 'medium'], default='small')
     p.add_argument('--run', type=identifier, default='exp001')
     p.add_argument('--report', type=identifier, default='report001')
@@ -42,10 +46,12 @@ def commands(args):
     manifest = f'{MANIFESTS}/{args.sample}/manifest.json'
     config = str(ROOT / 'configs' / f'{args.sample}_{args.model}.json')
     work = f'{OUTPUTS}/{args.sample}/{args.model}/{args.run}'
-    resources = ['--config', config, '--manifest', manifest, '--data-root', DATA,
+    phase = args.sample.split('_', 1)[0]
+    data_root = DATA_ROOTS[phase]
+    resources = ['--config', config, '--manifest', manifest, '--data-root', data_root,
                  '--weights-dir', WEIGHTS, '--penalty-dir', PENALTY]
     check = base + ['check'] + resources
-    inference = ['--manifest', manifest, '--data-root', DATA,
+    inference = ['--manifest', manifest, '--data-root', data_root,
                  '--checkpoint', f'{work}/checkpoint.pt', '--device', 'cuda']
     evaluate = base + ['evaluate'] + inference + ['--output', f'{work}/{args.report}_evaluation', '--save-maps']
     benchmark = base + ['benchmark'] + inference + ['--output', f'{work}/{args.report}_benchmark.json',
@@ -106,3 +112,4 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
