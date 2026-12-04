@@ -4,10 +4,29 @@ from pathlib import Path
 from unittest.mock import patch
 import io
 import shlex
+import tempfile
 from contextlib import redirect_stdout
 
 
 class ExperimentTests(unittest.TestCase):
+    def test_phase1_anomaly_view_resizes_without_overwriting_raw(self):
+        spec = importlib.util.spec_from_file_location(
+            'prepare_phase1_anomaly_views',
+            Path(__file__).resolve().parents[1] / 'scripts' / 'prepare_phase1_anomaly_views.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'raw' / 'phase1_sample2' / 'synthetic_NG'
+            output = root / 'processed' / 'phase1_sample2' / 'synthetic_NG'
+            source.mkdir(parents=True)
+            Image.new('RGB', (1200, 896), 'white').save(source / 'a.bmp')
+            self.assertEqual(module.normalize_directory(source, output, (2448, 1718)), 1)
+            with Image.open(source / 'a.bmp') as raw, Image.open(output / 'a.bmp') as derived:
+                self.assertEqual(raw.size, (1200, 896))
+                self.assertEqual(derived.size, (2448, 1718))
+
     def test_documented_commands_parse_and_end_with_gpu(self):
         m = self.module()
         text = (Path(__file__).resolve().parents[1] / 'docs/phase0-experiment-commands.md').read_text(encoding='utf-8')

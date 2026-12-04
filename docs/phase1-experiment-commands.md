@@ -9,6 +9,7 @@
 | 项目目录 | `/data/jch/projects/efficientad_braid` |
 | 独立 Python | `/data/jch/envs/efficientad/bin/python` |
 | 原始数据 | `/data/jch/datasets/braid_defect/raw/phase1` |
+| synthetic NG 实验视图 | `/data/jch/datasets/braid_defect/processed/phase1` |
 | EfficientAD 数据视图 | `/data/jch/datasets/braid_defect/phase1` |
 | 清单目录 | `/data/jch/datasets/braid_defect/efficientad/phase1_sample{1,2,3,4}` |
 | 教师权重 | `/data/jch/models/efficientad/teacher_{small,medium}.pth` |
@@ -20,9 +21,9 @@
 | 数据集 | OK | 真实 NG | synthetic_NG | 总数 | 尺寸 |
 |---|---:|---:|---:|---:|---|
 | `phase1_sample1` | 104 | 33 | 0 | 137 | 2448×800 |
-| `phase1_sample2` | 310 | 0 | 16 | 326 | 2448×1718 |
+| `phase1_sample2` | 310 | 0 | 16 | 326 | OK: 2448×1718；raw synthetic NG: 1200×896 / 1448×1086 |
 | `phase1_sample3` | 221 | 11 | 0 | 232 | 2448×1718 |
-| `phase1_sample4` | 169 | 0 | 9 | 178 | 2448×1718 |
+| `phase1_sample4` | 169 | 0 | 9 | 178 | OK: 2448×1718；raw synthetic NG: 1448×1086 / 1497×1051 |
 
 训练规则：
 
@@ -30,6 +31,7 @@
 - `OK` 图像按约 `70% train / 15% calibration / 15% test` 划分；同一采集序列应保持在同一分区。
 - 所有真实 `NG` 和 `synthetic_NG` 图像只进入 `test`，不进入训练或阈值校准。
 - 每个样品单独建立 manifest。Sample 1 与 Samples 2–4 的图像高度不同，不能放进同一个 manifest。
+- Sample 2 和 Sample 4 的 raw `synthetic_NG` 尺寸不一致。为满足当前 EfficientAD manifest 的统一尺寸约束，只在 `processed/phase1` 生成测试用派生视图，将它们双线性缩放到对应 OK 图像的 2448×1718；`raw/phase1` 永不修改，原始文件名和数量保持不变。
 - 以 test split 报告准确率，以全量唯一图像单独报告吞吐量；两者不混淆。
 
 按当前数量、未额外提供 `groups_file` 时，预计正常图像分区如下。若后续按采集批次设置分组，实际数量以 `prepare` 输出为准。
@@ -53,7 +55,17 @@ nvidia-smi
 
 ## 3. 第一次配置：创建英文数据视图
 
-原始数据位于 `raw/phase1`，实验代码通过软链接读取 `OK` 和异常目录，不复制图片。只需在服务器数据同步完成后执行一次：
+原始数据位于 `raw/phase1`，实验代码通过软链接读取 `OK` 和异常目录，不复制原始图片。先生成 Sample 2/4 的独立测试异常视图，再创建英文数据视图。该步骤不训练模型：
+
+```bash
+cd /data/jch/projects/efficientad_braid
+/data/jch/envs/efficientad/bin/python scripts/prepare_phase1_anomaly_views.py \
+  --source-root /data/jch/datasets/braid_defect/raw/phase1 \
+  --output-root /data/jch/datasets/braid_defect/processed/phase1 \
+  --sample phase1_sample2 --sample phase1_sample4
+```
+
+然后只需执行一次：
 
 ```bash
 cd /data/jch/projects/efficientad_braid
@@ -65,11 +77,11 @@ mkdir -p /data/jch/datasets/braid_defect/phase1/phase1_sample4
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample1/OK /data/jch/datasets/braid_defect/phase1/phase1_sample1/normal
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample1/NG /data/jch/datasets/braid_defect/phase1/phase1_sample1/anomaly
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample2/OK /data/jch/datasets/braid_defect/phase1/phase1_sample2/normal
-ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample2/synthetic_NG /data/jch/datasets/braid_defect/phase1/phase1_sample2/anomaly
+ln -sfn /data/jch/datasets/braid_defect/processed/phase1/phase1_sample2/synthetic_NG /data/jch/datasets/braid_defect/phase1/phase1_sample2/anomaly
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample3/OK /data/jch/datasets/braid_defect/phase1/phase1_sample3/normal
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample3/NG /data/jch/datasets/braid_defect/phase1/phase1_sample3/anomaly
 ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample4/OK /data/jch/datasets/braid_defect/phase1/phase1_sample4/normal
-ln -sfn /data/jch/datasets/braid_defect/raw/phase1/phase1_sample4/synthetic_NG /data/jch/datasets/braid_defect/phase1/phase1_sample4/anomaly
+ln -sfn /data/jch/datasets/braid_defect/processed/phase1/phase1_sample4/synthetic_NG /data/jch/datasets/braid_defect/phase1/phase1_sample4/anomaly
 ```
 
 ## 4. 第一次配置：生成 manifest
@@ -197,4 +209,5 @@ nvidia-smi
 ```
 
 不要整块粘贴全部命令；先确认 preflight，再运行 smoke，最后运行正式训练和推理测速。失败的 run 使用新的编号，例如 `smoke002` 或 `exp002`，不要覆盖已有输出。
+
 
