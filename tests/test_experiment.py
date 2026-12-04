@@ -94,4 +94,3 @@ class ExperimentTests(unittest.TestCase):
         self.assertIn('physical_gpu=4', output.getvalue().splitlines()[-1])
         self.assertIn('exit_code=7', output.getvalue().splitlines()[-1])
         self.assertEqual(run.call_args.kwargs['env']['CUDA_VISIBLE_DEVICES'], 'GPU-test')
-
